@@ -3,10 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="$(cat VERSION)"
+# Per i pacchetti da distribuire la firma è "ad hoc" (-): il certificato Apple Development
+# contiene l'email dello sviluppatore. Per usare un certificato: TOUCHMAC_SIGN="nome" ./make_pkg.sh
+export TOUCHMAC_SIGN="${TOUCHMAC_SIGN:--}"
 ./build.sh
 
 rm -rf build/pkgroot dist && mkdir -p build/pkgroot dist
 cp -R build/TouchMac.app build/pkgroot/
+xattr -cr build/pkgroot          # niente file "._" nel pacchetto
+export COPYFILE_DISABLE=1
 
 # Installa sempre in /Applications, anche se esiste un'altra copia dell'app altrove.
 pkgbuild --analyze --root build/pkgroot build/components.plist

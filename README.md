@@ -57,6 +57,8 @@ Serve Xcode (o i Command Line Tools).
 
 `build.sh` firma con il primo certificato "Apple Development" presente nel portachiavi, se c'è.
 Così il permesso Accessibilità resta valido anche dopo una ricompilazione.
+`make_pkg.sh` invece usa una firma "ad hoc", perché il nome del certificato di sviluppo contiene l'email
+dello sviluppatore. Per firmare il pacchetto con un certificato: `TOUCHMAC_SIGN="nome" ./make_pkg.sh`.
 La versione si trova nel file `VERSION`.
 
 Le icone si rigenerano con `python3 scripts/make_icons.py Resources` (servono `cairosvg` e `pillow`).
