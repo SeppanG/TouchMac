@@ -1,0 +1,76 @@
+# TouchMac
+
+<img src="Resources/TouchMac.iconset/icon_256x256.png" width="128" align="right" alt="Icona TouchMac">
+
+Driver touch per macOS, in spazio utente, per i monitor touch USB (HID multi-touch "da Windows")
+che macOS non supporta da solo. Rende l'uso del monitor touch simile a Windows: tocco, multi-touch,
+gesti, tasto destro e tastiera a schermo automatica.
+
+Il codice è originale e usa solo API pubbliche Apple (IOKit HID, CGEvent, Accessibilità). Per il pinch
+nativo usa anche due campi CGEvent non documentati. Non serve nessuna estensione del kernel né di sistema.
+
+## Funzioni
+
+| Gesto | Azione |
+|---|---|
+| Tocco | Clic |
+| Due tocchi rapidi | Doppio clic (anche triplo) |
+| Tocco lungo | Clic destro |
+| Tocco con due dita | Clic destro |
+| Un dito che si muove | Trascina come il mouse, oppure scorre (impostabile) |
+| Due dita in su/giù/lato | Scorrimento con inerzia |
+| Pinch con due dita | Zoom (gesto nativo come il trackpad, oppure ⌘+ / ⌘−) |
+| Tre dita a sinistra/destra | Cambia scrivania |
+| Tre dita su / giù | Mission Control / Exposé dell'app |
+
+Altre funzioni:
+- **Tastiera a schermo automatica**: si apre quando tocchi un campo di testo e non toglie il focus all'app.
+- **Calibrazione** a 5 punti ("centramento").
+- **Regolazioni** dal menu: sensibilità del tocco, velocità di scorrimento e di zoom, durata del tocco lungo, velocità del doppio tocco, ripristino delle impostazioni predefinite.
+- Scelta dello schermo touch, avvio al login, log di diagnostica (`~/Library/Logs/TouchMac.log`).
+
+Provato con: Acer UT241Y (controller Melfas "LGDisplay Incell Touch", USB 1FD2:8103, 10 dita).
+Dovrebbe funzionare con qualunque touch screen HID conforme a Windows (Digitizer / Touch Screen).
+
+## Installazione
+
+1. Scarica `TouchMac-<versione>.pkg` dalla pagina *Releases* e aprilo.
+   Il pacchetto non è autenticato da Apple, quindi la prima volta macOS lo blocca: vai in
+   **Impostazioni di Sistema › Privacy e sicurezza** e premi **Apri comunque**
+   (oppure clic destro sul pacchetto › Apri).
+2. Apri **TouchMac** da Applicazioni: nella barra dei menu compare l'icona.
+3. Concedi il permesso **Accessibilità** (Impostazioni › Privacy e sicurezza › Accessibilità).
+   Se macOS lo chiede, concedi anche **Monitoraggio input**. Poi chiudi e riapri TouchMac.
+4. Dal menu: **Calibra schermo**, e se vuoi **Avvia al login**.
+
+> Se sul Mac è installato un altro driver touch (per esempio UPDD), va disinstallato:
+> altrimenti si prende il monitor in esclusiva e TouchMac non lo vede.
+
+## Compilare dai sorgenti
+
+Serve Xcode (o i Command Line Tools).
+
+```bash
+./build.sh        # crea build/TouchMac.app (Intel + Apple Silicon)
+./make_pkg.sh     # crea dist/TouchMac-<versione>.pkg
+```
+
+`build.sh` firma con il primo certificato "Apple Development" presente nel portachiavi, se c'è.
+Così il permesso Accessibilità resta valido anche dopo una ricompilazione.
+La versione si trova nel file `VERSION`.
+
+Le icone si rigenerano con `python3 scripts/make_icons.py Resources` (servono `cairosvg` e `pillow`).
+
+## Struttura
+
+- `Sources/HIDDescriptor.swift` legge il descrittore HID (posizione di X, Y, dita).
+- `Sources/TouchDevice.swift` apre il monitor con IOHIDManager e assembla i "frame" di dita.
+- `Sources/Gestures.swift` è il motore dei gesti.
+- `Sources/Synth.swift` genera gli eventi macOS (mouse, scorrimento, zoom, tasti).
+- `Sources/Calibration.swift` gestisce la mappatura sensore → schermo e la calibrazione.
+- `Sources/Keyboard.swift` contiene la tastiera a schermo e l'apertura automatica.
+- `Sources/main.swift` contiene l'app nella barra dei menu e le impostazioni.
+
+## Licenza
+
+MIT, vedi [LICENSE](LICENSE).
