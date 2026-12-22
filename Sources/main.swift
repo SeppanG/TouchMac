@@ -9,9 +9,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
     let device = TouchDevice()
     let gestures = GestureEngine()
     let keyboard = KeyboardController()
-    let dj = DJRouter()
-    var djOverlay: DJOverlayWindow?
-    var djShowZones = UserDefaults.standard.object(forKey: "djShowZones") as? Bool ?? true
     var statusItem: NSStatusItem!
     var status = "Avvio…"
     var calibration: CalibrationWindow?
@@ -45,10 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             self?.refreshMapping(); self?.rebuildMenu()
-            if !(self?.djOverlay?.view.editing ?? false) { self?.djOverlay?.orderOut(nil); self?.djOverlay = nil; self?.refreshDJOverlay() }
         }
-        dj.onChange = { [weak self] in self?.djOverlay?.view.needsDisplay = true }
-        refreshDJOverlay()
         device.delegate = self
         if active { device.start() } else { status = "In pausa" }
         rebuildMenu()
@@ -81,16 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
     func touchFrame(_ contacts: [Contact]) {
         if let cal = calibration { cal.feed(contacts); return }
         guard active else { return }
-        var free = contacts
-        if dj.enabled && !(djOverlay?.view.editing ?? false), let m = gestures.mapping {
-            let b = CGDisplayBounds(m.displayID)
-            let fractions = contacts.map { c -> CGPoint in
-                let p = m.apply(c.x, c.y)
-                return CGPoint(x: (p.x - b.minX) / b.width, y: (p.y - b.minY) / b.height)
-            }
-            free = dj.route(contacts, fractions: fractions)
-        }
-        gestures.handle(free)
+        gestures.handle(contacts)
     }
 
     func touchStatus(_ text: String) {
@@ -159,20 +144,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         regol.submenu = regolSub
         m.addItem(regol)
         m.addItem(item("Inerzia nello scorrimento", #selector(toggleInertia), on: g.inertia))
-        m.addItem(.separator())
-        let djItem = NSMenuItem(title: "Modalità DJ (MIDI)", action: nil, keyEquivalent: "")
-        let djSub = NSMenu()
-        djSub.addItem(item("Modalità DJ attiva", #selector(toggleDJ), on: dj.enabled))
-        djSub.addItem(item((djOverlay?.view.editing ?? false) ? "Fine modifica zone" : "Modifica zone DJ…", #selector(editDJZones)))
-        djSub.addItem(item("Mostra contorni delle zone", #selector(toggleDJShow), on: djShowZones))
-        djSub.addItem(.separator())
-        let info = NSMenuItem(title: "\(dj.zones.count) zone · uscita MIDI \"TouchMac DJ\"" + (dj.midi.ready ? "" : " (errore)"),
-                              action: nil, keyEquivalent: "")
-        info.isEnabled = false
-        djSub.addItem(info)
-        djSub.addItem(item("Cancella tutte le zone", #selector(clearDJZones)))
-        djItem.submenu = djSub
-        m.addItem(djItem)
         m.addItem(.separator())
         m.addItem(item("Tastiera automatica sui campi di testo", #selector(toggleKeyboard), on: keyboard.enabled))
         m.addItem(item("Mostra tastiera", #selector(showKeyboard)))
@@ -272,60 +243,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         touchStatus("Impostazioni predefinite ripristinate")
     }
     @objc func toggleInertia() { updateSettings { $0.inertia.toggle() } }
-
-    // MARK: modalità DJ
-
-    func refreshDJOverlay() {
-        let editing = djOverlay?.view.editing ?? false
-        let visible = editing || (dj.enabled && djShowZones && !dj.zones.isEmpty)
-        if visible {
-            if djOverlay == nil, let s = touchScreen() {
-                let w = DJOverlayWindow(screen: s, router: dj)
-                w.view.onDone = { [weak self] in self?.finishDJEditing() }
-                djOverlay = w
-            }
-            djOverlay?.orderFrontRegardless()
-            djOverlay?.view.needsDisplay = true
-        } else {
-            djOverlay?.orderOut(nil)
-            djOverlay = nil
-        }
-    }
-
-    @objc func toggleDJ() {
-        dj.enabled.toggle()
-        if !dj.enabled { dj.releaseAll() }
-        dj.save(); refreshDJOverlay(); rebuildMenu()
-    }
-    @objc func toggleDJShow() {
-        djShowZones.toggle()
-        UserDefaults.standard.set(djShowZones, forKey: "djShowZones")
-        refreshDJOverlay(); rebuildMenu()
-    }
-    @objc func editDJZones() {
-        if djOverlay?.view.editing ?? false { finishDJEditing(); return }
-        if djOverlay == nil, let s = touchScreen() {
-            let w = DJOverlayWindow(screen: s, router: dj)
-            w.view.onDone = { [weak self] in self?.finishDJEditing() }
-            djOverlay = w
-        }
-        dj.releaseAll()
-        gestures.reset()
-        djOverlay?.setEditing(true)
-        rebuildMenu()
-    }
-    func finishDJEditing() {
-        djOverlay?.setEditing(false)
-        refreshDJOverlay(); rebuildMenu()
-    }
-    @objc func clearDJZones() {
-        let a = NSAlert()
-        a.messageText = "Cancellare tutte le zone DJ?"
-        a.addButton(withTitle: "Cancella")
-        a.addButton(withTitle: "Annulla")
-        NSApp.activate(ignoringOtherApps: true)
-        if a.runModal() == .alertFirstButtonReturn { dj.removeAll(); refreshDJOverlay(); rebuildMenu() }
-    }
 
     @objc func toggleKeyboard() {
         keyboard.enabled.toggle()

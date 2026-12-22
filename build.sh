@@ -10,7 +10,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/obj
 
 for ARCH in x86_64 arm64; do
   swiftc -O -target "$ARCH-apple-macos11.0" -o "build/obj/TouchMac-$ARCH" Sources/*.swift \
-    -framework Cocoa -framework IOKit -framework ApplicationServices -framework ServiceManagement -framework CoreMIDI
+    -framework Cocoa -framework IOKit -framework ApplicationServices -framework ServiceManagement
 done
 lipo -create -output "$APP/Contents/MacOS/TouchMac" build/obj/TouchMac-x86_64 build/obj/TouchMac-arm64
 
