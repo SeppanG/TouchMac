@@ -29,6 +29,26 @@ Altre funzioni:
 - **Regolazioni** dal menu: sensibilità del tocco, velocità di scorrimento e di zoom, durata del tocco lungo, velocità del doppio tocco, ripristino delle impostazioni predefinite.
 - Scelta dello schermo touch, avvio al login, log di diagnostica (`~/Library/Logs/TouchMac.log`).
 
+### Modalità DJ (MIDI multi-touch)
+
+macOS ha un solo puntatore, quindi i clic simulati non permettono di tenere premuti due controlli insieme.
+La modalità DJ risolve il problema: disegni delle **zone** sopra i controlli dell'app (per esempio VirtualDJ)
+e ogni dito che tocca una zona invia **MIDI**, indipendentemente dalle altre dita. TouchMac crea un
+controller MIDI virtuale chiamato **"TouchMac DJ"**.
+
+- **Pulsante / pad**: Note On quando tocchi, Note Off quando sollevi il dito.
+- **Fader verticale / orizzontale**: CC con valore 0-127 in base alla posizione del dito.
+- **Manopola**: CC; trascina su o giù per cambiare il valore.
+- Le dita che toccano fuori dalle zone continuano a fare da mouse.
+
+Come si usa con VirtualDJ:
+1. Menu di TouchMac › Modalità DJ › **Modifica zone DJ…**. Trascina sullo schermo per disegnare una zona
+   sopra ogni controllo e scegli il tipo. Fai clic su una zona per rinominarla, cambiarne il tipo o eliminarla.
+   Esc per finire.
+2. Attiva **Modalità DJ attiva**.
+3. In VirtualDJ: Impostazioni › Controllers › "TouchMac DJ". Per ogni zona usa **Learn**: tocca la zona
+   (o "Invia MIDI di prova" dal suo menu) e assegna l'azione, per esempio `deck 1 play_pause` o `deck 1 volume`.
+
 Provato con: Acer UT241Y (controller Melfas "LGDisplay Incell Touch", USB 1FD2:8103, 10 dita).
 Dovrebbe funzionare con qualunque touch screen HID conforme a Windows (Digitizer / Touch Screen).
 
@@ -70,6 +90,7 @@ Le icone si rigenerano con `python3 scripts/make_icons.py Resources` (servono `c
 - `Sources/Gestures.swift` è il motore dei gesti.
 - `Sources/Synth.swift` genera gli eventi macOS (mouse, scorrimento, zoom, tasti).
 - `Sources/Calibration.swift` gestisce la mappatura sensore → schermo e la calibrazione.
+- `Sources/DJZones.swift` e `Sources/MIDIOut.swift` gestiscono la modalità DJ (zone e MIDI virtuale).
 - `Sources/Keyboard.swift` contiene la tastiera a schermo e l'apertura automatica.
 - `Sources/main.swift` contiene l'app nella barra dei menu e le impostazioni.
 
