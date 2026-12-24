@@ -106,7 +106,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         let m = NSMenu()
         m.delegate = self
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        let ver = NSMenuItem(title: "TouchMac \(version)", action: nil, keyEquivalent: "")
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        let ver = NSMenuItem(title: "TouchMac \(version) (build \(build))", action: nil, keyEquivalent: "")
         ver.isEnabled = false
         m.addItem(ver)
         let st = NSMenuItem(title: status, action: nil, keyEquivalent: "")

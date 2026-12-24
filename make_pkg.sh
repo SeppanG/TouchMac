@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="$(cat VERSION)"
+BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 # Per i pacchetti da distribuire la firma è "ad hoc" (-): il certificato Apple Development
 # contiene l'email dello sviluppatore. Per usare un certificato: TOUCHMAC_SIGN="nome" ./make_pkg.sh
 export TOUCHMAC_SIGN="${TOUCHMAC_SIGN:--}"
@@ -20,8 +21,8 @@ plutil -replace 0.BundleIsRelocatable -bool NO build/components.plist
 pkgbuild --root build/pkgroot \
   --component-plist build/components.plist \
   --identifier local.touchmac.pkg \
-  --version "$VERSION" \
+  --version "$VERSION.$BUILD" \
   --install-location /Applications \
-  "dist/TouchMac-$VERSION.pkg"
+  "dist/TouchMac-$VERSION-b$BUILD.pkg"
 
-echo "Pacchetto: $(pwd)/dist/TouchMac-$VERSION.pkg"
+echo "Pacchetto: $(pwd)/dist/TouchMac-$VERSION-b$BUILD.pkg"

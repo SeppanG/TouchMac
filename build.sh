@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="$(cat VERSION)"
+# Numero di build: cresce a ogni commit, per distinguere le prove con la stessa versione
+BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 APP="build/TouchMac.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/obj
@@ -29,7 +31,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>TouchMac</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-  <key>CFBundleVersion</key><string>${VERSION}</string>
+  <key>CFBundleVersion</key><string>${BUILD}</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHumanReadableCopyright</key><string>TouchMac, licenza MIT</string>
@@ -42,4 +44,4 @@ PLIST
 IDENTITY="${TOUCHMAC_SIGN:-$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')}"
 codesign --force --sign "${IDENTITY:--}" "$APP"
 echo "Firmato con: ${IDENTITY:-firma temporanea}"
-echo "Pronto: $(pwd)/$APP (versione $VERSION)"
+echo "Pronto: $(pwd)/$APP (versione $VERSION, build $BUILD)"
