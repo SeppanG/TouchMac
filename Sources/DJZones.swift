@@ -44,14 +44,107 @@ final class DJRouter {
     private var knobValues: [Int: Double] = [:]
     private(set) var pressed = Set<Int>()
 
+    // Disposizioni di zone con nome (una per skin o vista dell'app DJ)
+    private(set) var profiles: [String: [DJZone]] = [:]
+    private(set) var current = "Predefinita"
+    var profileNames: [String] { profiles.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+
     init() {
-        if let d = UserDefaults.standard.data(forKey: "djZones"),
-           let z = try? JSONDecoder().decode([DJZone].self, from: d) { zones = z }
+        let d = UserDefaults.standard
+        if let data = d.data(forKey: "djProfiles"),
+           let p = try? JSONDecoder().decode([String: [DJZone]].self, from: data), !p.isEmpty {
+            profiles = p
+            current = d.string(forKey: "djCurrentProfile").flatMap { p[$0] != nil ? $0 : nil } ?? profileNames[0]
+        } else {
+            // prima versione: le zone erano in "djZones", diventano la disposizione "Predefinita"
+            var old: [DJZone] = []
+            if let data = d.data(forKey: "djZones"), let z = try? JSONDecoder().decode([DJZone].self, from: data) { old = z }
+            profiles = [current: old]
+        }
+        zones = profiles[current] ?? []
     }
 
     func save() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(zones), forKey: "djZones")
-        UserDefaults.standard.set(enabled, forKey: "djMode")
+        profiles[current] = zones
+        let d = UserDefaults.standard
+        d.set(try? JSONEncoder().encode(profiles), forKey: "djProfiles")
+        d.set(current, forKey: "djCurrentProfile")
+        d.set(enabled, forKey: "djMode")
+    }
+
+    func selectProfile(_ name: String) {
+        guard let z = profiles[name] else { return }
+        releaseAll()
+        profiles[current] = zones
+        current = name
+        zones = z
+        knobValues = [:]
+        save()
+    }
+
+    /// Salva le zone attuali con un nuovo nome e passa a quella disposizione.
+    func saveProfile(as name: String) {
+        profiles[current] = zones
+        profiles[name] = zones
+        current = name
+        save()
+    }
+
+    func newEmptyProfile(_ name: String) {
+        releaseAll()
+        profiles[current] = zones
+        profiles[name] = []
+        current = name
+        zones = []
+        save()
+    }
+
+    func renameProfile(to name: String) {
+        guard name != current, profiles[name] == nil else { return }
+        profiles[current] = nil
+        current = name
+        save()
+    }
+
+    func deleteCurrentProfile() {
+        guard profiles.count > 1 else { return }
+        releaseAll()
+        profiles[current] = nil
+        current = profileNames[0]
+        zones = profiles[current] ?? []
+        save()
+    }
+
+    func exportProfile(to url: URL) throws {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        struct File: Codable { let name: String; let zones: [DJZone] }
+        try enc.encode(File(name: current, zones: zones)).write(to: url)
+    }
+
+    func importProfile(from url: URL) throws -> String {
+        struct File: Codable { let name: String; let zones: [DJZone] }
+        let f = try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
+        var name = f.name
+        var n = 2
+        while profiles[name] != nil { name = "\(f.name) (\(n))"; n += 1 }
+        releaseAll()
+        profiles[current] = zones
+        profiles[name] = f.zones
+        current = name
+        zones = f.zones
+        save()
+        return name
+    }
+
+    /// Sposta/ridimensiona una zona (frazioni dello schermo). Salva solo se save è true.
+    func setFrame(_ i: Int, _ r: CGRect, save doSave: Bool) {
+        guard zones.indices.contains(i) else { return }
+        zones[i].x = Double(max(0, min(1 - r.width, r.minX)))
+        zones[i].y = Double(max(0, min(1 - r.height, r.minY)))
+        zones[i].w = Double(min(1, r.width))
+        zones[i].h = Double(min(1, r.height))
+        if doSave { save() }
     }
 
     // MARK: modifica zone
@@ -235,6 +328,14 @@ final class DJOverlayView: NSView {
     var onDone: (() -> Void)?
     private var dragStart: NSPoint?
     private var dragNow: NSPoint?
+    // spostamento / ridimensionamento di una zona esistente
+    private enum EditMode { case move, resize }
+    private var editZone: Int?
+    private var editMode: EditMode = .move
+    private var editStartPoint: NSPoint = .zero
+    private var editStartRect: NSRect = .zero
+    private var editMoved = false
+    private let handle: CGFloat = 28     // angolo in basso a destra per ridimensionare (comodo col dito)
 
     init(router: DJRouter) { self.router = router; super.init(frame: .zero) }
     required init?(coder: NSCoder) { fatalError("non usato") }
@@ -250,7 +351,8 @@ final class DJOverlayView: NSView {
         if editing {
             NSColor(white: 0, alpha: 0.25).setFill()
             bounds.fill()
-            let help = "Modifica zone DJ: trascina per disegnare una zona, clic su una zona per cambiarla. Esc per finire."
+            let help = "Disposizione \"\(router.current)\": trascina sul vuoto per disegnare una zona, trascina una zona per spostarla, "
+                + "l'angolo in basso a destra per ridimensionarla, tocca una zona per il suo menu. Esc per finire."
             let a: [NSAttributedString.Key: Any] = [.foregroundColor: NSColor.white, .font: NSFont.boldSystemFont(ofSize: 18),
                                                     .backgroundColor: NSColor(white: 0, alpha: 0.6)]
             NSAttributedString(string: "  " + help + "  ", attributes: a).draw(at: NSPoint(x: 20, y: 20))
@@ -265,6 +367,14 @@ final class DJOverlayView: NSView {
             path.lineWidth = 2
             path.stroke()
             if editing {
+                // maniglia per ridimensionare
+                NSColor.white.withAlphaComponent(0.8).setFill()
+                let hp = NSBezierPath()
+                hp.move(to: NSPoint(x: r.maxX - 2, y: r.maxY - 18))
+                hp.line(to: NSPoint(x: r.maxX - 2, y: r.maxY - 2))
+                hp.line(to: NSPoint(x: r.maxX - 18, y: r.maxY - 2))
+                hp.close()
+                hp.fill()
                 let a: [NSAttributedString.Key: Any] = [.foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 12)]
                 NSAttributedString(string: "\(z.name)\n\(z.midiLabel)", attributes: a)
                     .draw(in: r.insetBy(dx: 6, dy: 4))
@@ -284,18 +394,49 @@ final class DJOverlayView: NSView {
     override func mouseDown(with e: NSEvent) {
         guard editing else { return }
         let p = convert(e.locationInWindow, from: nil)
-        if let i = router.zones.lastIndex(where: { rect($0).contains(p) }) {
-            zoneMenu(i).popUp(positioning: nil, at: p, in: self)
+        if let i = router.zones.lastIndex(where: { rect($0).insetBy(dx: -6, dy: -6).contains(p) }) {
+            let r = rect(router.zones[i])
+            editZone = i
+            editMode = (p.x > r.maxX - handle && p.y > r.maxY - handle) ? .resize : .move
+            editStartPoint = p
+            editStartRect = r
+            editMoved = false
             return
         }
         dragStart = p; dragNow = p
     }
     override func mouseDragged(with e: NSEvent) {
+        let p = convert(e.locationInWindow, from: nil)
+        if let i = editZone {
+            let dx = p.x - editStartPoint.x, dy = p.y - editStartPoint.y
+            if !editMoved && hypot(dx, dy) < 5 { return }
+            editMoved = true
+            var r = editStartRect
+            switch editMode {
+            case .move: r.origin.x += dx; r.origin.y += dy
+            case .resize: r.size.width = max(20, r.width + dx); r.size.height = max(20, r.height + dy)
+            }
+            router.setFrame(i, CGRect(x: r.minX / bounds.width, y: r.minY / bounds.height,
+                                      width: r.width / bounds.width, height: r.height / bounds.height), save: false)
+            needsDisplay = true
+            return
+        }
         guard dragStart != nil else { return }
-        dragNow = convert(e.locationInWindow, from: nil)
+        dragNow = p
         needsDisplay = true
     }
     override func mouseUp(with e: NSEvent) {
+        if let i = editZone {
+            editZone = nil
+            if editMoved {
+                router.save()
+            } else {
+                // tocco senza trascinare: menu della zona
+                zoneMenu(i).popUp(positioning: nil, at: convert(e.locationInWindow, from: nil), in: self)
+            }
+            needsDisplay = true
+            return
+        }
         guard let s = dragStart, let n = dragNow else { return }
         dragStart = nil; dragNow = nil
         let r = NSRect(x: min(s.x, n.x), y: min(s.y, n.y), width: abs(n.x - s.x), height: abs(n.y - s.y))
@@ -342,7 +483,13 @@ final class DJOverlayView: NSView {
         return parent
     }
 
-    override func rightMouseDown(with e: NSEvent) { mouseDown(with: e) }
+    override func rightMouseDown(with e: NSEvent) {
+        guard editing else { return }
+        let p = convert(e.locationInWindow, from: nil)
+        if let i = router.zones.lastIndex(where: { rect($0).contains(p) }) {
+            zoneMenu(i).popUp(positioning: nil, at: p, in: self)
+        }
+    }
 
     private func zoneMenu(_ i: Int) -> NSMenu {
         let z = router.zones[i]

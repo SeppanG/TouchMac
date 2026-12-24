@@ -167,6 +167,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         djSub.addItem(item((djOverlay?.view.editing ?? false) ? "Fine modifica zone" : "Modifica zone DJ…", #selector(editDJZones)))
         djSub.addItem(item("Mostra contorni delle zone", #selector(toggleDJShow), on: djShowZones))
         djSub.addItem(.separator())
+        let prof = NSMenuItem(title: "Disposizione: \(dj.current)", action: nil, keyEquivalent: "")
+        let profSub = NSMenu()
+        for name in dj.profileNames {
+            let it = item(name, #selector(selectDJProfile(_:)), on: name == dj.current)
+            it.representedObject = name
+            profSub.addItem(it)
+        }
+        profSub.addItem(.separator())
+        profSub.addItem(item("Salva come nuova disposizione…", #selector(saveDJProfileAs)))
+        profSub.addItem(item("Nuova disposizione vuota…", #selector(newDJProfile)))
+        profSub.addItem(item("Rinomina questa disposizione…", #selector(renameDJProfile)))
+        profSub.addItem(item("Esporta su file…", #selector(exportDJProfile)))
+        profSub.addItem(item("Importa da file…", #selector(importDJProfile)))
+        if dj.profileNames.count > 1 {
+            profSub.addItem(.separator())
+            profSub.addItem(item("Elimina questa disposizione…", #selector(deleteDJProfile)))
+        }
+        prof.submenu = profSub
+        djSub.addItem(prof)
+        djSub.addItem(.separator())
         let info = NSMenuItem(title: "\(dj.zones.count) zone · uscita MIDI \"TouchMac DJ\"" + (dj.midi.ready ? "" : " (errore)"),
                               action: nil, keyEquivalent: "")
         info.isEnabled = false
@@ -320,6 +340,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         djOverlay?.setEditing(false)
         refreshDJOverlay(); rebuildMenu()
     }
+    private func askName(_ title: String, _ initial: String) -> String? {
+        let a = NSAlert()
+        a.messageText = title
+        let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        f.stringValue = initial
+        a.accessoryView = f
+        a.addButton(withTitle: "OK")
+        a.addButton(withTitle: "Annulla")
+        NSApp.activate(ignoringOtherApps: true)
+        a.window.initialFirstResponder = f
+        guard a.runModal() == .alertFirstButtonReturn else { return nil }
+        let name = f.stringValue.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
+    }
+    private func djChanged() { djOverlay?.view.needsDisplay = true; refreshDJOverlay(); rebuildMenu() }
+
+    @objc func selectDJProfile(_ it: NSMenuItem) {
+        if let n = it.representedObject as? String { dj.selectProfile(n); djChanged() }
+    }
+    @objc func saveDJProfileAs() {
+        guard let n = askName("Nome della nuova disposizione (es. la skin di VirtualDJ)", dj.current + " copia") else { return }
+        dj.saveProfile(as: n); djChanged()
+    }
+    @objc func newDJProfile() {
+        guard let n = askName("Nome della nuova disposizione vuota", "Nuova disposizione") else { return }
+        dj.newEmptyProfile(n); djChanged()
+    }
+    @objc func renameDJProfile() {
+        guard let n = askName("Nuovo nome della disposizione", dj.current) else { return }
+        dj.renameProfile(to: n); djChanged()
+    }
+    @objc func deleteDJProfile() {
+        let a = NSAlert()
+        a.messageText = "Eliminare la disposizione \"\(dj.current)\"?"
+        a.addButton(withTitle: "Elimina")
+        a.addButton(withTitle: "Annulla")
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertFirstButtonReturn { dj.deleteCurrentProfile(); djChanged() }
+    }
+    @objc func exportDJProfile() {
+        let p = NSSavePanel()
+        p.nameFieldStringValue = dj.current + ".touchmac-zone.json"
+        NSApp.activate(ignoringOtherApps: true)
+        guard p.runModal() == .OK, let url = p.url else { return }
+        do { try dj.exportProfile(to: url) } catch { touchStatus("Esportazione non riuscita: \(error.localizedDescription)") }
+    }
+    @objc func importDJProfile() {
+        let p = NSOpenPanel()
+        p.allowedFileTypes = ["json"]
+        NSApp.activate(ignoringOtherApps: true)
+        guard p.runModal() == .OK, let url = p.url else { return }
+        do { let n = try dj.importProfile(from: url); touchStatus("Disposizione importata: \(n)"); djChanged() }
+        catch { touchStatus("Importazione non riuscita: \(error.localizedDescription)") }
+    }
+
     @objc func installVDJMap() {
         let result = VDJPreset.install()
         Log.write("Mappa VirtualDJ: " + result.replacingOccurrences(of: "\n", with: "; "))

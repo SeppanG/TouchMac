@@ -49,6 +49,16 @@ Come si usa con VirtualDJ:
 3. In VirtualDJ: Impostazioni › Controllers › "TouchMac DJ". Per ogni zona usa **Learn**: tocca la zona
    (o "Invia MIDI di prova" dal suo menu) e assegna l'azione, per esempio `deck 1 play_pause` o `deck 1 volume`.
 
+#### Modificare le zone e salvare più disposizioni
+
+In **Modifica zone DJ**: trascina sul vuoto per disegnare una zona, trascina una zona per **spostarla**,
+trascina il suo angolo in basso a destra per **ridimensionarla**, tocca una zona per il suo menu
+(controllo VirtualDJ, tipo, canale, nome, prova MIDI, elimina).
+
+Le zone si salvano in **disposizioni con nome** (menu Modalità DJ › Disposizione), una per ogni skin o vista
+dell'app DJ: puoi passare da una all'altra, salvarne una copia con un nuovo nome, crearne una vuota,
+rinominarla, eliminarla ed esportarla o importarla da file (per portarla su un altro Mac).
+
 #### Mappa pronta per VirtualDJ
 
 TouchMac include una mappa per VirtualDJ con 38 controlli: per ogni deck Play, Cue, Sync, Carica brano,
