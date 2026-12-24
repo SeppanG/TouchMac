@@ -54,8 +54,8 @@ Come si usa con VirtualDJ:
 TouchMac include una mappa per VirtualDJ con 38 controlli: per ogni deck Play, Cue, Sync, Carica brano,
 8 pad, Volume, EQ alti/medi/bassi, Filtro e Pitch, più Crossfader e Volume master.
 
-1. Menu di TouchMac › Modalità DJ › **Installa mappa per VirtualDJ…** (copia i file in
-   `Documents/VirtualDJ/Devices` e `Documents/VirtualDJ/Mappers`; non tocca le tue mappe).
+1. Menu di TouchMac › Modalità DJ › **Installa mappa per VirtualDJ…** (copia i file nelle cartelle
+   `Devices` e `Mappers` di VirtualDJ, di solito in `~/Library/Application Support/VirtualDJ`; non tocca le tue mappe).
 2. Riavvia VirtualDJ. In Impostazioni › Controllers compare **"TouchMac DJ"**.
 3. In **Modifica zone DJ**, disegna una zona sopra un controllo e scegli **Controllo VirtualDJ › Deck 1 › Play / Pausa**
    (e così via). Non serve fare "Learn".

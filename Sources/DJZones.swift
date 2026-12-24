@@ -427,15 +427,17 @@ enum VDJPreset {
         return list
     }()
 
-    /// Copia definizione e mappa nella cartella di VirtualDJ (~/Documents/VirtualDJ).
+    /// Copia definizione e mappa nella cartella di VirtualDJ.
     /// Non sovrascrive file con lo stesso nome che non siano stati creati da TouchMac.
     static func install() -> String {
         let fm = FileManager.default
         let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? fm.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
-        let vdj = docs.appendingPathComponent("VirtualDJ")
-        guard fm.fileExists(atPath: vdj.path) else {
-            return "Cartella di VirtualDJ non trovata (\(vdj.path)). Apri VirtualDJ almeno una volta e riprova."
+        // VirtualDJ 8 su Mac usa ~/Library/Application Support/VirtualDJ; le versioni vecchie ~/Documents/VirtualDJ
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("VirtualDJ")
+        let candidates = [support, docs.appendingPathComponent("VirtualDJ")].compactMap { $0 }
+        guard let vdj = candidates.first(where: { fm.fileExists(atPath: $0.path) }) else {
+            return "Cartella di VirtualDJ non trovata. Apri VirtualDJ almeno una volta e riprova."
         }
         guard let src = folder else { return "File della mappa non trovati nell'app." }
         var report: [String] = []
