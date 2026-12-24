@@ -35,7 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         Log.verbose = UserDefaults.standard.bool(forKey: "verbose")
 
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(opts)
+        let axOK = AXIsProcessTrustedWithOptions(opts)
+        Log.write("Accessibilità: \(axOK ? "concessa" : "NON concessa")")
 
         refreshMapping()
         gestures.onTap = { [weak self] p in
