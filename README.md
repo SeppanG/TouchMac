@@ -49,6 +49,19 @@ Come si usa con VirtualDJ:
 3. In VirtualDJ: Impostazioni › Controllers › "TouchMac DJ". Per ogni zona usa **Learn**: tocca la zona
    (o "Invia MIDI di prova" dal suo menu) e assegna l'azione, per esempio `deck 1 play_pause` o `deck 1 volume`.
 
+#### Mappa pronta per VirtualDJ
+
+TouchMac include una mappa per VirtualDJ con 38 controlli: per ogni deck Play, Cue, Sync, Carica brano,
+8 pad, Volume, EQ alti/medi/bassi, Filtro e Pitch, più Crossfader e Volume master.
+
+1. Menu di TouchMac › Modalità DJ › **Installa mappa per VirtualDJ…** (copia i file in
+   `Documents/VirtualDJ/Devices` e `Documents/VirtualDJ/Mappers`; non tocca le tue mappe).
+2. Riavvia VirtualDJ. In Impostazioni › Controllers compare **"TouchMac DJ"**.
+3. In **Modifica zone DJ**, disegna una zona sopra un controllo e scegli **Controllo VirtualDJ › Deck 1 › Play / Pausa**
+   (e così via). Non serve fare "Learn".
+
+I file della mappa sono anche in `Resources/VirtualDJ/` e si rigenerano con `python3 scripts/make_vdj_map.py`.
+
 Provato con: Acer UT241Y (controller Melfas "LGDisplay Incell Touch", USB 1FD2:8103, 10 dita).
 Dovrebbe funzionare con qualunque touch screen HID conforme a Windows (Digitizer / Touch Screen).
 

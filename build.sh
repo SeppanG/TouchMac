@@ -16,6 +16,7 @@ lipo -create -output "$APP/Contents/MacOS/TouchMac" build/obj/TouchMac-x86_64 bu
 
 iconutil -c icns Resources/TouchMac.iconset -o "$APP/Contents/Resources/TouchMac.icns"
 cp Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png "$APP/Contents/Resources/"
+cp -R Resources/VirtualDJ "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

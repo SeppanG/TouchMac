@@ -171,6 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
                               action: nil, keyEquivalent: "")
         info.isEnabled = false
         djSub.addItem(info)
+        djSub.addItem(item("Installa mappa per VirtualDJ…", #selector(installVDJMap)))
         djSub.addItem(item("Cancella tutte le zone", #selector(clearDJZones)))
         djItem.submenu = djSub
         m.addItem(djItem)
@@ -318,6 +319,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
     func finishDJEditing() {
         djOverlay?.setEditing(false)
         refreshDJOverlay(); rebuildMenu()
+    }
+    @objc func installVDJMap() {
+        let result = VDJPreset.install()
+        Log.write("Mappa VirtualDJ: " + result.replacingOccurrences(of: "\n", with: "; "))
+        let a = NSAlert()
+        a.messageText = "Mappa VirtualDJ"
+        a.informativeText = result + "\n\nRiavvia VirtualDJ, poi in Impostazioni › Controllers scegli \"TouchMac DJ\". "
+            + "Collega ogni zona a un controllo con il suo menu › Controllo VirtualDJ."
+        NSApp.activate(ignoringOtherApps: true)
+        a.runModal()
     }
     @objc func clearDJZones() {
         let a = NSAlert()

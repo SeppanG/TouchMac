@@ -58,7 +58,8 @@ final class DJRouter {
 
     func nextNumber(for kind: DJZone.Kind) -> UInt8 {
         let used = Set(zones.filter { $0.kind.usesNote == kind.usesNote }.map(\.number))
-        var n: UInt8 = kind.usesNote ? 36 : 20
+        // i numeri bassi sono riservati ai controlli VirtualDJ predefiniti (preset.json)
+        var n: UInt8 = kind.usesNote ? 80 : 60
         while used.contains(n) && n < 127 { n += 1 }
         return n
     }
@@ -68,6 +69,20 @@ final class DJRouter {
         let base = kind == .button ? "Pulsante" : (kind == .knob ? "Manopola" : "Fader")
         zones.append(DJZone(name: "\(base) \(count)", kind: kind, x: rect.minX, y: rect.minY,
                             w: rect.width, h: rect.height, number: nextNumber(for: kind)))
+        save()
+    }
+    func add(preset c: VDJControl, rect: CGRect) {
+        zones.append(DJZone(name: c.title, kind: c.zoneKind, x: rect.minX, y: rect.minY,
+                            w: rect.width, h: rect.height, number: c.number))
+        save()
+    }
+    /// Collega la zona a un controllo della mappa VirtualDJ di TouchMac.
+    func assign(_ i: Int, _ c: VDJControl) {
+        guard zones.indices.contains(i) else { return }
+        zones[i].name = c.title
+        zones[i].kind = c.zoneKind
+        zones[i].number = c.number
+        zones[i].channel = 1
         save()
     }
     func update(_ i: Int, _ f: (inout DJZone) -> Void) {
@@ -295,7 +310,36 @@ final class DJOverlayView: NSView {
             }
             m.addItem(it)
         }
+        m.addItem(.separator())
+        m.addItem(presetMenu(title: "Controllo VirtualDJ") { [weak self] c in
+            self?.router.add(preset: c, rect: fr); self?.needsDisplay = true
+        })
         m.popUp(positioning: nil, at: NSPoint(x: r.midX, y: r.midY), in: self)
+    }
+
+    /// Sottomenu con i controlli della mappa VirtualDJ, divisi per gruppo (Deck 1, Deck 2, Mixer).
+    private func presetMenu(title: String, current: UInt8? = nil, currentIsNote: Bool = false,
+                            _ pick: @escaping (VDJControl) -> Void) -> NSMenuItem {
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        var groups: [String: NSMenu] = [:]
+        for c in VDJPreset.controls {
+            if groups[c.group] == nil {
+                let g = NSMenuItem(title: c.group, action: nil, keyEquivalent: "")
+                let gm = NSMenu()
+                g.submenu = gm
+                sub.addItem(g)
+                groups[c.group] = gm
+            }
+            let it = ClosureMenuItem(title: c.label) { pick(c) }
+            if let cur = current, cur == c.number, currentIsNote == c.zoneKind.usesNote { it.state = .on }
+            groups[c.group]?.addItem(it)
+        }
+        if VDJPreset.controls.isEmpty {
+            sub.addItem(withTitle: "(mappa non trovata)", action: nil, keyEquivalent: "").isEnabled = false
+        }
+        parent.submenu = sub
+        return parent
     }
 
     override func rightMouseDown(with e: NSEvent) { mouseDown(with: e) }
@@ -305,6 +349,9 @@ final class DJOverlayView: NSView {
         let m = NSMenu()
         m.addItem(withTitle: "\(z.name) · \(z.midiLabel)", action: nil, keyEquivalent: "").isEnabled = false
         m.addItem(ClosureMenuItem(title: "Invia MIDI di prova (per il Learn)") { [weak self] in self?.router.test(i) })
+        m.addItem(presetMenu(title: "Controllo VirtualDJ", current: z.number, currentIsNote: z.kind.usesNote) { [weak self] c in
+            self?.router.assign(i, c); self?.needsDisplay = true
+        })
         let kinds = NSMenuItem(title: "Tipo", action: nil, keyEquivalent: "")
         let ks = NSMenu()
         for k in DJZone.Kind.allCases {
@@ -354,4 +401,60 @@ final class ClosureMenuItem: NSMenuItem {
     }
     required init(coder: NSCoder) { fatalError("non usato") }
     @objc private func run() { handler() }
+}
+
+// MARK: - Mappa VirtualDJ predefinita
+
+/// Un controllo della mappa VirtualDJ di TouchMac (Resources/VirtualDJ/preset.json).
+struct VDJControl: Codable {
+    let group: String
+    let label: String
+    let name: String
+    let kind: String
+    let number: UInt8
+    let action: String
+    var title: String { "\(group) · \(label)" }
+    var zoneKind: DJZone.Kind { DJZone.Kind(rawValue: kind) ?? .button }
+}
+
+enum VDJPreset {
+    static let folder = Bundle.main.resourceURL?.appendingPathComponent("VirtualDJ")
+
+    static let controls: [VDJControl] = {
+        guard let url = folder?.appendingPathComponent("preset.json"),
+              let data = try? Data(contentsOf: url),
+              let list = try? JSONDecoder().decode([VDJControl].self, from: data) else { return [] }
+        return list
+    }()
+
+    /// Copia definizione e mappa nella cartella di VirtualDJ (~/Documents/VirtualDJ).
+    /// Non sovrascrive file con lo stesso nome che non siano stati creati da TouchMac.
+    static func install() -> String {
+        let fm = FileManager.default
+        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? fm.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
+        let vdj = docs.appendingPathComponent("VirtualDJ")
+        guard fm.fileExists(atPath: vdj.path) else {
+            return "Cartella di VirtualDJ non trovata (\(vdj.path)). Apri VirtualDJ almeno una volta e riprova."
+        }
+        guard let src = folder else { return "File della mappa non trovati nell'app." }
+        var report: [String] = []
+        for (file, sub) in [("TOUCHMACDJ.xml", "Devices"), ("TOUCHMACDJ - TouchMac.xml", "Mappers")] {
+            let dir = vdj.appendingPathComponent(sub)
+            let dest = dir.appendingPathComponent(file)
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            if let old = try? String(contentsOf: dest, encoding: .utf8), !old.contains("author=\"TouchMac\"") {
+                report.append("\(sub)/\(file): esiste già un file diverso, non toccato")
+                continue
+            }
+            do {
+                if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                try fm.copyItem(at: src.appendingPathComponent(file), to: dest)
+                report.append("\(sub)/\(file): installato")
+            } catch {
+                report.append("\(sub)/\(file): errore \(error.localizedDescription)")
+            }
+        }
+        return report.joined(separator: "\n")
+    }
 }

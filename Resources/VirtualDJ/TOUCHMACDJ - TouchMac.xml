@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper device="TOUCHMACDJ" author="TouchMac" version="800">
+  <map value="D1_PLAY" action="deck 1 play_pause" />
+  <map value="D1_CUE" action="deck 1 cue_stop" />
+  <map value="D1_SYNC" action="deck 1 sync" />
+  <map value="D1_LOAD" action="deck 1 load" />
+  <map value="D1_PAD1" action="deck 1 pad 1" />
+  <map value="D1_PAD2" action="deck 1 pad 2" />
+  <map value="D1_PAD3" action="deck 1 pad 3" />
+  <map value="D1_PAD4" action="deck 1 pad 4" />
+  <map value="D1_PAD5" action="deck 1 pad 5" />
+  <map value="D1_PAD6" action="deck 1 pad 6" />
+  <map value="D1_PAD7" action="deck 1 pad 7" />
+  <map value="D1_PAD8" action="deck 1 pad 8" />
+  <map value="D1_VOLUME" action="deck 1 volume" />
+  <map value="D1_EQ_HIGH" action="deck 1 eq_high" />
+  <map value="D1_EQ_MID" action="deck 1 eq_mid" />
+  <map value="D1_EQ_LOW" action="deck 1 eq_low" />
+  <map value="D1_FILTER" action="deck 1 filter" />
+  <map value="D1_PITCH" action="deck 1 pitch_slider" />
+  <map value="D2_PLAY" action="deck 2 play_pause" />
+  <map value="D2_CUE" action="deck 2 cue_stop" />
+  <map value="D2_SYNC" action="deck 2 sync" />
+  <map value="D2_LOAD" action="deck 2 load" />
+  <map value="D2_PAD1" action="deck 2 pad 1" />
+  <map value="D2_PAD2" action="deck 2 pad 2" />
+  <map value="D2_PAD3" action="deck 2 pad 3" />
+  <map value="D2_PAD4" action="deck 2 pad 4" />
+  <map value="D2_PAD5" action="deck 2 pad 5" />
+  <map value="D2_PAD6" action="deck 2 pad 6" />
+  <map value="D2_PAD7" action="deck 2 pad 7" />
+  <map value="D2_PAD8" action="deck 2 pad 8" />
+  <map value="D2_VOLUME" action="deck 2 volume" />
+  <map value="D2_EQ_HIGH" action="deck 2 eq_high" />
+  <map value="D2_EQ_MID" action="deck 2 eq_mid" />
+  <map value="D2_EQ_LOW" action="deck 2 eq_low" />
+  <map value="D2_FILTER" action="deck 2 filter" />
+  <map value="D2_PITCH" action="deck 2 pitch_slider" />
+  <map value="CROSSFADER" action="crossfader" />
+  <map value="MASTER_VOLUME" action="master_volume" />
+</mapper>

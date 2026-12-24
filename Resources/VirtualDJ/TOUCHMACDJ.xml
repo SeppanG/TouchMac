@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<device name="TOUCHMACDJ" author="TouchMac" description="TouchMac DJ (touch screen)" version="800" type="MIDI" decks="2" drivername="TouchMac DJ" macdrivername="TouchMac DJ">
+  <button note="0x24" name="D1_PLAY" channel="0" />
+  <button note="0x25" name="D1_CUE" channel="0" />
+  <button note="0x26" name="D1_SYNC" channel="0" />
+  <button note="0x27" name="D1_LOAD" channel="0" />
+  <button note="0x28" name="D1_PAD1" channel="0" />
+  <button note="0x29" name="D1_PAD2" channel="0" />
+  <button note="0x2A" name="D1_PAD3" channel="0" />
+  <button note="0x2B" name="D1_PAD4" channel="0" />
+  <button note="0x2C" name="D1_PAD5" channel="0" />
+  <button note="0x2D" name="D1_PAD6" channel="0" />
+  <button note="0x2E" name="D1_PAD7" channel="0" />
+  <button note="0x2F" name="D1_PAD8" channel="0" />
+  <slider cc="0x14" name="D1_VOLUME" channel="0" />
+  <slider cc="0x15" name="D1_EQ_HIGH" channel="0" />
+  <slider cc="0x16" name="D1_EQ_MID" channel="0" />
+  <slider cc="0x17" name="D1_EQ_LOW" channel="0" />
+  <slider cc="0x18" name="D1_FILTER" channel="0" />
+  <slider cc="0x19" name="D1_PITCH" channel="0" />
+  <button note="0x38" name="D2_PLAY" channel="0" />
+  <button note="0x39" name="D2_CUE" channel="0" />
+  <button note="0x3A" name="D2_SYNC" channel="0" />
+  <button note="0x3B" name="D2_LOAD" channel="0" />
+  <button note="0x3C" name="D2_PAD1" channel="0" />
+  <button note="0x3D" name="D2_PAD2" channel="0" />
+  <button note="0x3E" name="D2_PAD3" channel="0" />
+  <button note="0x3F" name="D2_PAD4" channel="0" />
+  <button note="0x40" name="D2_PAD5" channel="0" />
+  <button note="0x41" name="D2_PAD6" channel="0" />
+  <button note="0x42" name="D2_PAD7" channel="0" />
+  <button note="0x43" name="D2_PAD8" channel="0" />
+  <slider cc="0x1E" name="D2_VOLUME" channel="0" />
+  <slider cc="0x1F" name="D2_EQ_HIGH" channel="0" />
+  <slider cc="0x20" name="D2_EQ_MID" channel="0" />
+  <slider cc="0x21" name="D2_EQ_LOW" channel="0" />
+  <slider cc="0x22" name="D2_FILTER" channel="0" />
+  <slider cc="0x23" name="D2_PITCH" channel="0" />
+  <slider cc="0x28" name="CROSSFADER" channel="0" />
+  <slider cc="0x29" name="MASTER_VOLUME" channel="0" />
+</device>

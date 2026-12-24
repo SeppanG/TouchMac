@@ -1,0 +1,306 @@
+[
+ {
+  "group": "Deck 1",
+  "label": "Play / Pausa",
+  "name": "D1_PLAY",
+  "kind": "button",
+  "number": 36,
+  "action": "deck 1 play_pause"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Cue",
+  "name": "D1_CUE",
+  "kind": "button",
+  "number": 37,
+  "action": "deck 1 cue_stop"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Sync",
+  "name": "D1_SYNC",
+  "kind": "button",
+  "number": 38,
+  "action": "deck 1 sync"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Carica brano",
+  "name": "D1_LOAD",
+  "kind": "button",
+  "number": 39,
+  "action": "deck 1 load"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 1",
+  "name": "D1_PAD1",
+  "kind": "button",
+  "number": 40,
+  "action": "deck 1 pad 1"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 2",
+  "name": "D1_PAD2",
+  "kind": "button",
+  "number": 41,
+  "action": "deck 1 pad 2"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 3",
+  "name": "D1_PAD3",
+  "kind": "button",
+  "number": 42,
+  "action": "deck 1 pad 3"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 4",
+  "name": "D1_PAD4",
+  "kind": "button",
+  "number": 43,
+  "action": "deck 1 pad 4"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 5",
+  "name": "D1_PAD5",
+  "kind": "button",
+  "number": 44,
+  "action": "deck 1 pad 5"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 6",
+  "name": "D1_PAD6",
+  "kind": "button",
+  "number": 45,
+  "action": "deck 1 pad 6"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 7",
+  "name": "D1_PAD7",
+  "kind": "button",
+  "number": 46,
+  "action": "deck 1 pad 7"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pad 8",
+  "name": "D1_PAD8",
+  "kind": "button",
+  "number": 47,
+  "action": "deck 1 pad 8"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Volume",
+  "name": "D1_VOLUME",
+  "kind": "faderV",
+  "number": 20,
+  "action": "deck 1 volume"
+ },
+ {
+  "group": "Deck 1",
+  "label": "EQ alti",
+  "name": "D1_EQ_HIGH",
+  "kind": "knob",
+  "number": 21,
+  "action": "deck 1 eq_high"
+ },
+ {
+  "group": "Deck 1",
+  "label": "EQ medi",
+  "name": "D1_EQ_MID",
+  "kind": "knob",
+  "number": 22,
+  "action": "deck 1 eq_mid"
+ },
+ {
+  "group": "Deck 1",
+  "label": "EQ bassi",
+  "name": "D1_EQ_LOW",
+  "kind": "knob",
+  "number": 23,
+  "action": "deck 1 eq_low"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Filtro",
+  "name": "D1_FILTER",
+  "kind": "knob",
+  "number": 24,
+  "action": "deck 1 filter"
+ },
+ {
+  "group": "Deck 1",
+  "label": "Pitch",
+  "name": "D1_PITCH",
+  "kind": "faderV",
+  "number": 25,
+  "action": "deck 1 pitch_slider"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Play / Pausa",
+  "name": "D2_PLAY",
+  "kind": "button",
+  "number": 56,
+  "action": "deck 2 play_pause"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Cue",
+  "name": "D2_CUE",
+  "kind": "button",
+  "number": 57,
+  "action": "deck 2 cue_stop"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Sync",
+  "name": "D2_SYNC",
+  "kind": "button",
+  "number": 58,
+  "action": "deck 2 sync"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Carica brano",
+  "name": "D2_LOAD",
+  "kind": "button",
+  "number": 59,
+  "action": "deck 2 load"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 1",
+  "name": "D2_PAD1",
+  "kind": "button",
+  "number": 60,
+  "action": "deck 2 pad 1"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 2",
+  "name": "D2_PAD2",
+  "kind": "button",
+  "number": 61,
+  "action": "deck 2 pad 2"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 3",
+  "name": "D2_PAD3",
+  "kind": "button",
+  "number": 62,
+  "action": "deck 2 pad 3"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 4",
+  "name": "D2_PAD4",
+  "kind": "button",
+  "number": 63,
+  "action": "deck 2 pad 4"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 5",
+  "name": "D2_PAD5",
+  "kind": "button",
+  "number": 64,
+  "action": "deck 2 pad 5"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 6",
+  "name": "D2_PAD6",
+  "kind": "button",
+  "number": 65,
+  "action": "deck 2 pad 6"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 7",
+  "name": "D2_PAD7",
+  "kind": "button",
+  "number": 66,
+  "action": "deck 2 pad 7"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pad 8",
+  "name": "D2_PAD8",
+  "kind": "button",
+  "number": 67,
+  "action": "deck 2 pad 8"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Volume",
+  "name": "D2_VOLUME",
+  "kind": "faderV",
+  "number": 30,
+  "action": "deck 2 volume"
+ },
+ {
+  "group": "Deck 2",
+  "label": "EQ alti",
+  "name": "D2_EQ_HIGH",
+  "kind": "knob",
+  "number": 31,
+  "action": "deck 2 eq_high"
+ },
+ {
+  "group": "Deck 2",
+  "label": "EQ medi",
+  "name": "D2_EQ_MID",
+  "kind": "knob",
+  "number": 32,
+  "action": "deck 2 eq_mid"
+ },
+ {
+  "group": "Deck 2",
+  "label": "EQ bassi",
+  "name": "D2_EQ_LOW",
+  "kind": "knob",
+  "number": 33,
+  "action": "deck 2 eq_low"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Filtro",
+  "name": "D2_FILTER",
+  "kind": "knob",
+  "number": 34,
+  "action": "deck 2 filter"
+ },
+ {
+  "group": "Deck 2",
+  "label": "Pitch",
+  "name": "D2_PITCH",
+  "kind": "faderV",
+  "number": 35,
+  "action": "deck 2 pitch_slider"
+ },
+ {
+  "group": "Mixer",
+  "label": "Crossfader",
+  "name": "CROSSFADER",
+  "kind": "faderH",
+  "number": 40,
+  "action": "crossfader"
+ },
+ {
+  "group": "Mixer",
+  "label": "Volume master",
+  "name": "MASTER_VOLUME",
+  "kind": "knob",
+  "number": 41,
+  "action": "master_volume"
+ }
+]
