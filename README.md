@@ -117,6 +117,6 @@ Le icone si rigenerano con `python3 scripts/make_icons.py Resources` (servono `c
 - `Sources/Keyboard.swift` contiene la tastiera a schermo e l'apertura automatica.
 - `Sources/main.swift` contiene l'app nella barra dei menu e le impostazioni.
 
-## Licenza
+## Autore e licenza
 
-MIT, vedi [LICENSE](LICENSE).
+Autore: **SeppanG**. Creato con l'aiuto di Claude. Licenza MIT, vedi [LICENSE](LICENSE).

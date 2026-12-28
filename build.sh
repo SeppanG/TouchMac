@@ -11,13 +11,17 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/obj
 
 for ARCH in x86_64 arm64; do
-  swiftc -O -target "$ARCH-apple-macos11.0" -o "build/obj/TouchMac-$ARCH" Sources/*.swift \
+  # -file-prefix-map: nel programma non finisce il percorso della cartella (che contiene il nome utente del Mac)
+  swiftc -O -target "$ARCH-apple-macos11.0" -file-prefix-map "$(pwd)=." -o "build/obj/TouchMac-$ARCH" Sources/*.swift \
     -framework Cocoa -framework IOKit -framework ApplicationServices -framework ServiceManagement -framework CoreMIDI
 done
 lipo -create -output "$APP/Contents/MacOS/TouchMac" build/obj/TouchMac-x86_64 build/obj/TouchMac-arm64
+# Privacy: togli le informazioni di debug (contengono i percorsi del Mac che compila) e controlla.
+/usr/bin/strip -S "$APP/Contents/MacOS/TouchMac"
+if LC_ALL=C grep -qaF "$HOME" "$APP/Contents/MacOS/TouchMac"; then echo "Il programma contiene percorsi personali ($HOME)"; exit 1; fi
 
 iconutil -c icns Resources/TouchMac.iconset -o "$APP/Contents/Resources/TouchMac.icns"
-cp Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png "$APP/Contents/Resources/"
+cp Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png Resources/Simbolo.png Resources/Simbolo@2x.png LICENSE "$APP/Contents/Resources/"
 cp -R Resources/VirtualDJ "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -34,7 +38,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>${BUILD}</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSHumanReadableCopyright</key><string>TouchMac, licenza MIT</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 SeppanG · licenza MIT · creato con Claude</string>
 </dict></plist>
 PLIST
 

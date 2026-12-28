@@ -17,12 +17,21 @@ export COPYFILE_DISABLE=1
 # Installa sempre in /Applications, anche se esiste un'altra copia dell'app altrove.
 pkgbuild --analyze --root build/pkgroot build/components.plist
 plutil -replace 0.BundleIsRelocatable -bool NO build/components.plist
+# Installa sempre l'app del pacchetto, anche se sul Mac c'è una build con un numero più alto.
+plutil -replace 0.BundleIsVersionChecked -bool NO build/components.plist
 
 pkgbuild --root build/pkgroot \
   --component-plist build/components.plist \
+  --ownership recommended \
   --identifier local.touchmac.pkg \
   --version "$VERSION.$BUILD" \
   --install-location /Applications \
-  "dist/TouchMac-$VERSION-b$BUILD.pkg"
+  build/con-utente.pkg
 
-echo "Pacchetto: $(pwd)/dist/TouchMac-$VERSION-b$BUILD.pkg"
+# Privacy: pkgbuild scrive nell'indice il nome dell'utente che compila. L'archivio si ricrea senza.
+PKG="dist/TouchMac-$VERSION-b$BUILD.pkg"
+rm -rf build/flat && mkdir build/flat
+(cd build/flat && xar -xf ../con-utente.pkg && xar --distribution --compression none -cf "../../$PKG" *)
+if xar --dump-toc=- -f "$PKG" | grep -E "<(user|group)>"; then echo "L'indice del pacchetto contiene l'utente"; exit 1; fi
+
+echo "Pacchetto: $(pwd)/$PKG"

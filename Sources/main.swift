@@ -110,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         let ver = NSMenuItem(title: "TouchMac \(version) (build \(build))", action: nil, keyEquivalent: "")
         ver.isEnabled = false
         m.addItem(ver)
+        m.addItem(item("Informazioni su TouchMac", #selector(showAbout)))
         let st = NSMenuItem(title: status, action: nil, keyEquivalent: "")
         st.isEnabled = false
         m.addItem(st)
@@ -394,6 +395,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         guard p.runModal() == .OK, let url = p.url else { return }
         do { let n = try dj.importProfile(from: url); touchStatus("Disposizione importata: \(n)"); djChanged() }
         catch { touchStatus("Importazione non riuscita: \(error.localizedDescription)") }
+    }
+
+    private var aboutWindow: AboutWindow?
+    @objc func showAbout() {
+        if aboutWindow == nil { aboutWindow = AboutWindow() }
+        NSApp.activate(ignoringOtherApps: true)
+        aboutWindow?.makeKeyAndOrderFront(nil)
     }
 
     @objc func installVDJMap() {
