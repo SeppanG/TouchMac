@@ -21,7 +21,7 @@ lipo -create -output "$APP/Contents/MacOS/TouchMac" build/obj/TouchMac-x86_64 bu
 if LC_ALL=C grep -qaF "$HOME" "$APP/Contents/MacOS/TouchMac"; then echo "Il programma contiene percorsi personali ($HOME)"; exit 1; fi
 
 iconutil -c icns Resources/TouchMac.iconset -o "$APP/Contents/Resources/TouchMac.icns"
-cp Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png Resources/Simbolo.png Resources/Simbolo@2x.png LICENSE "$APP/Contents/Resources/"
+cp Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png Resources/Simbolo.png Resources/Simbolo@2x.png Resources/Logo.png Resources/Logo@2x.png LICENSE "$APP/Contents/Resources/"
 cp -R Resources/VirtualDJ "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
