@@ -10,8 +10,8 @@ final class AboutWindow: NSWindow {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 340))
         contentView = v
 
-        // Logo SeppanG in alto e, nell'angolo in alto a destra della finestra, il simbolo di Claude
-        let logo = NSImageView(frame: NSRect(x: 14, y: 258, width: 290, height: 68))
+        // Logo SeppanG in alto e, nel suo angolo in alto a destra, il simbolo di Claude
+        let logo = NSImageView(frame: NSRect(x: 14, y: 233, width: 332, height: 93))
         logo.image = Bundle.main.image(forResource: "Logo")
         logo.imageScaling = .scaleProportionallyUpOrDown
         logo.wantsLayer = true
@@ -20,12 +20,12 @@ final class AboutWindow: NSWindow {
         logo.layer?.backgroundColor = NSColor.black.cgColor
         v.addSubview(logo)
 
-        let badge = NSImageView(frame: NSRect(x: 314, y: 294, width: 32, height: 32))
+        let badge = NSImageView(frame: NSRect(x: 315, y: 295, width: 26, height: 26))
         badge.image = Bundle.main.image(forResource: "Simbolo")
         badge.toolTip = "Creato con Claude"
         v.addSubview(badge)
 
-        let icon = NSImageView(frame: NSRect(x: 138, y: 158, width: 84, height: 84))
+        let icon = NSImageView(frame: NSRect(x: 142, y: 148, width: 76, height: 76))
         icon.image = NSApp.applicationIconImage
         v.addSubview(icon)
 
@@ -38,9 +38,9 @@ final class AboutWindow: NSWindow {
             l.frame = NSRect(x: 10, y: y, width: 340, height: font.pointSize + 8)
             v.addSubview(l)
         }
-        label("TouchMac", 128, .boldSystemFont(ofSize: 18))
-        label("Versione \(ver) (build \(build))", 108, .systemFont(ofSize: 12), .secondaryLabelColor)
-        label("Autore: SeppanG", 80, .systemFont(ofSize: 13))
+        label("TouchMac", 120, .boldSystemFont(ofSize: 18))
+        label("Versione \(ver) (build \(build))", 100, .systemFont(ofSize: 12), .secondaryLabelColor)
+        label("Autore: SeppanG", 76, .systemFont(ofSize: 13))
         label("Creato con Claude", 62, .systemFont(ofSize: 12), .secondaryLabelColor)
         label("© 2026 SeppanG · licenza MIT", 40, .systemFont(ofSize: 11), .secondaryLabelColor)
         label("Non affiliata ad Anthropic. Claude è un marchio di Anthropic.", 22, .systemFont(ofSize: 9), .tertiaryLabelColor)
