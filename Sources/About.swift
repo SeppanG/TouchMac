@@ -1,6 +1,6 @@
 import Cocoa
 
-/// Finestra "Informazioni su TouchMac": icona, versione, autore e, in alto a destra, il simbolo comune delle app di SeppanG.
+/// Finestra "Informazioni su TouchMac": logo SeppanG con il simbolo di Claude in alto a destra, icona, versione, autore.
 final class AboutWindow: NSWindow {
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 360, height: 340),
@@ -10,8 +10,8 @@ final class AboutWindow: NSWindow {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 340))
         contentView = v
 
-        // Logo SeppanG in alto, con il simbolo nel suo angolo in alto a destra
-        let logo = NSImageView(frame: NSRect(x: 14, y: 248, width: 332, height: 78))
+        // Logo SeppanG in alto e, nell'angolo in alto a destra della finestra, il simbolo di Claude
+        let logo = NSImageView(frame: NSRect(x: 14, y: 258, width: 290, height: 68))
         logo.image = Bundle.main.image(forResource: "Logo")
         logo.imageScaling = .scaleProportionallyUpOrDown
         logo.wantsLayer = true
@@ -20,7 +20,7 @@ final class AboutWindow: NSWindow {
         logo.layer?.backgroundColor = NSColor.black.cgColor
         v.addSubview(logo)
 
-        let badge = NSImageView(frame: NSRect(x: 306, y: 284, width: 36, height: 36))
+        let badge = NSImageView(frame: NSRect(x: 314, y: 294, width: 32, height: 32))
         badge.image = Bundle.main.image(forResource: "Simbolo")
         badge.toolTip = "Creato con Claude"
         v.addSubview(badge)
@@ -42,13 +42,14 @@ final class AboutWindow: NSWindow {
         label("Versione \(ver) (build \(build))", 108, .systemFont(ofSize: 12), .secondaryLabelColor)
         label("Autore: SeppanG", 80, .systemFont(ofSize: 13))
         label("Creato con Claude", 62, .systemFont(ofSize: 12), .secondaryLabelColor)
-        label("© 2026 SeppanG · licenza MIT", 38, .systemFont(ofSize: 11), .secondaryLabelColor)
+        label("© 2026 SeppanG · licenza MIT", 40, .systemFont(ofSize: 11), .secondaryLabelColor)
+        label("Non affiliata ad Anthropic. Claude è un marchio di Anthropic.", 22, .systemFont(ofSize: 9), .tertiaryLabelColor)
 
         let link = NSButton(title: "github.com/SeppanG/TouchMac", target: self, action: #selector(openRepo))
         link.isBordered = false
         link.contentTintColor = .linkColor
         link.font = .systemFont(ofSize: 11)
-        link.frame = NSRect(x: 10, y: 12, width: 340, height: 20)
+        link.frame = NSRect(x: 10, y: 2, width: 340, height: 20)
         v.addSubview(link)
         center()
     }

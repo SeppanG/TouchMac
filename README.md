@@ -120,3 +120,5 @@ Le icone si rigenerano con `python3 scripts/make_icons.py Resources` (servono `c
 ## Autore e licenza
 
 Autore: **SeppanG**. Creato con l'aiuto di Claude. Licenza MIT, vedi [LICENSE](LICENSE).
+
+TouchMac non è affiliata ad Anthropic. Claude e il suo simbolo sono marchi di Anthropic.
