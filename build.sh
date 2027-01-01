@@ -23,6 +23,7 @@ if LC_ALL=C grep -qaF "$HOME" "$APP/Contents/MacOS/TouchMac"; then echo "Il prog
 iconutil -c icns Resources/TouchMac.iconset -o "$APP/Contents/Resources/TouchMac.icns"
 cp Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png Resources/Simbolo.png Resources/Simbolo@2x.png Resources/Logo.png Resources/Logo@2x.png LICENSE "$APP/Contents/Resources/"
 cp -R Resources/VirtualDJ "$APP/Contents/Resources/"
+cp scripts/vdj_skin_zones.py "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

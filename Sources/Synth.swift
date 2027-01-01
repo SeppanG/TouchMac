@@ -83,6 +83,13 @@ enum Synth {
         up.post(tap: .cghidEventTap)
     }
 
+    /// Solo pressione o solo rilascio (per i tasti tenuti premuti).
+    static func keyEvent(_ code: CGKeyCode, down: Bool, flags: CGEventFlags = []) {
+        guard let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down) else { return }
+        e.flags = flags
+        e.post(tap: .cghidEventTap)
+    }
+
     static func key(_ code: CGKeyCode, flags: CGEventFlags = []) {
         guard let down = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true),
               let up = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: false) else { return }

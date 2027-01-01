@@ -49,6 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
             if !(self?.djOverlay?.view.editing ?? false) { self?.djOverlay?.orderOut(nil); self?.djOverlay = nil; self?.refreshDJOverlay() }
         }
         dj.onChange = { [weak self] in self?.djOverlay?.view.needsDisplay = true }
+        dj.toScreen = { [weak self] f in
+            guard let id = self?.gestures.mapping?.displayID else { return f }
+            let b = CGDisplayBounds(id)
+            return CGPoint(x: b.minX + f.x * b.width, y: b.minY + f.y * b.height)
+        }
         refreshDJOverlay()
         device.delegate = self
         if active { device.start() } else { status = "In pausa" }
@@ -163,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
         m.addItem(regol)
         m.addItem(item("Inerzia nello scorrimento", #selector(toggleInertia), on: g.inertia))
         m.addItem(.separator())
-        let djItem = NSMenuItem(title: "Modalità DJ (MIDI)", action: nil, keyEquivalent: "")
+        let djItem = NSMenuItem(title: "Modalità DJ", action: nil, keyEquivalent: "")
         let djSub = NSMenu()
         djSub.addItem(item("Modalità DJ attiva", #selector(toggleDJ), on: dj.enabled))
         djSub.addItem(item((djOverlay?.view.editing ?? false) ? "Fine modifica zone" : "Modifica zone DJ…", #selector(editDJZones)))
@@ -193,7 +198,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
                               action: nil, keyEquivalent: "")
         info.isEnabled = false
         djSub.addItem(info)
-        djSub.addItem(item("Installa mappa per VirtualDJ…", #selector(installVDJMap)))
+        djSub.addItem(item("Crea zone dalla skin di VirtualDJ…", #selector(buildSkinZones)))
+        djSub.addItem(item("Installa mappa MIDI per VirtualDJ (con Pro)…", #selector(installVDJMap)))
         djSub.addItem(item("Cancella tutte le zone", #selector(clearDJZones)))
         djItem.submenu = djSub
         m.addItem(djItem)
@@ -413,6 +419,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, TouchDeviceDelegate, N
             + "Collega ogni zona a un controllo con il suo menu › Controllo VirtualDJ."
         NSApp.activate(ignoringOtherApps: true)
         a.runModal()
+    }
+    @objc func buildSkinZones() {
+        let a = NSAlert()
+        NSApp.activate(ignoringOtherApps: true)
+        do {
+            let r = try VDJSkin.buildZones()
+            dj.setSkinProfile(r.name, r.zones)
+            let map = VDJSkin.installKeyboardMap(zones: r.zones)
+            Log.write("Zone dalla skin: \(r.zones.count), con tasti \(r.withKeys). \(map)")
+            if !dj.enabled { dj.enabled = true; dj.save() }
+            djShowZones = true
+            UserDefaults.standard.set(true, forKey: "djShowZones")
+            a.messageText = "\(r.zones.count) zone create dalla skin"
+            a.informativeText = "Disposizione: \(r.name). \(r.withKeys) controlli hanno anche un tasto.\n\n\(map)\n\n"
+                + "In VirtualDJ: Impostazioni › Controllers › Tastiera, scegli la mappa \"TouchMac\". "
+                + "VirtualDJ deve essere a schermo intero sul monitor touch.\n\n"
+                + "Il primo dito usa il mouse, le altre dita i tasti. I contorni si nascondono dal menu Modalità DJ."
+            dj.onChange?()
+        } catch {
+            a.messageText = "Zone dalla skin non create"
+            a.informativeText = error.localizedDescription
+        }
+        a.runModal()
+        refreshDJOverlay(); rebuildMenu()
     }
     @objc func clearDJZones() {
         let a = NSAlert()

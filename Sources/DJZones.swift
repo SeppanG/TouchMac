@@ -25,11 +25,19 @@ struct DJZone: Codable {
     var x: Double, y: Double, w: Double, h: Double   // frazioni dello schermo touch, y dall'alto
     var channel: UInt8 = 1
     var number: UInt8                                 // nota (pulsanti) o CC (fader/manopole)
+    // Zone create dalla skin di VirtualDJ: invece del MIDI usano mouse e tasti (senza licenza Pro).
+    var action: String? = nil                         // azione VDJScript della skin, es. "deck 1 play_button"
+    var keys: [String]? = nil                         // tasti VirtualDJ: [tieni] per i pulsanti, [su, giù] per fader/manopole
+
+    var isSkinZone: Bool { action != nil }
 
     func contains(_ p: CGPoint) -> Bool {
         Double(p.x) >= x && Double(p.x) <= x + w && Double(p.y) >= y && Double(p.y) <= y + h
     }
-    var midiLabel: String { (kind.usesNote ? "Nota \(number)" : "CC \(number)") + " · can. \(channel)" }
+    var midiLabel: String {
+        if isSkinZone { return keys.map { "mouse · tasti " + $0.joined(separator: " / ") } ?? "solo mouse" }
+        return (kind.usesNote ? "Nota \(number)" : "CC \(number)") + " · can. \(channel)"
+    }
 }
 
 final class DJRouter {
@@ -38,7 +46,15 @@ final class DJRouter {
     let midi = MIDIOut()
     var onChange: (() -> Void)?        // per ridisegnare l'overlay (zone premute)
 
-    private struct Capture { var zone: Int; var last: CGPoint }
+    private struct Capture {
+        var zone: Int; var last: CGPoint
+        var viaMouse = false          // zona della skin comandata col mouse (il primo dito)
+        var stepAcc: Double = 0       // fader/manopole a tasti: percentuale accumulata
+    }
+    /// Frazioni dello schermo touch -> coordinate globali (per il mouse). La imposta l'AppDelegate.
+    var toScreen: ((CGPoint) -> CGPoint)?
+    private var mouseOwner: Int?              // id del dito che tiene il mouse
+    private var freeFingersLastFrame = 0
     private var captured: [Int: Capture] = [:]
     private var freeIDs = Set<Int>()
     private var knobValues: [Int: Double] = [:]
@@ -212,15 +228,24 @@ final class DJRouter {
         for (c, f) in zip(contacts, fractions) {
             seen.insert(c.id)
             if var cap = captured[c.id] {
-                move(cap.zone, to: f, last: cap.last)
+                if zones.indices.contains(cap.zone), zones[cap.zone].isSkinZone {
+                    skinMove(&cap, to: f)
+                } else {
+                    move(cap.zone, to: f, last: cap.last)
+                }
                 cap.last = f
                 captured[c.id] = cap
                 continue
             }
             // un dito nato fuori dalle zone resta un "mouse" anche se ci entra
             if !freeIDs.contains(c.id), let zi = zones.lastIndex(where: { $0.contains(f) }) {
-                captured[c.id] = Capture(zone: zi, last: f)
-                press(zi, at: f)
+                var cap = Capture(zone: zi, last: f)
+                if zones[zi].isSkinZone {
+                    skinPress(&cap, id: c.id, at: f)
+                } else {
+                    press(zi, at: f)
+                }
+                captured[c.id] = cap
                 changed = true
                 continue
             }
@@ -229,19 +254,89 @@ final class DJRouter {
         }
         for (id, cap) in captured where !seen.contains(id) {
             captured[id] = nil
-            release(cap.zone)
+            if zones.indices.contains(cap.zone), zones[cap.zone].isSkinZone {
+                skinRelease(cap, id: id)
+            } else {
+                release(cap.zone)
+            }
             changed = true
         }
         freeIDs.formIntersection(seen)
+        freeFingersLastFrame = free.count
         if changed { onChange?() }
         return free
     }
 
     func releaseAll() {
-        for cap in captured.values { release(cap.zone) }
+        for (id, cap) in captured {
+            if zones.indices.contains(cap.zone), zones[cap.zone].isSkinZone { skinRelease(cap, id: id) }
+            else { release(cap.zone) }
+        }
         captured = [:]
         freeIDs = []
+        mouseOwner = nil
         onChange?()
+    }
+
+    // MARK: zone della skin: mouse per il primo dito, tasti per gli altri
+
+    private func skinPress(_ cap: inout Capture, id: Int, at f: CGPoint) {
+        let z = zones[cap.zone]
+        pressed.insert(cap.zone)
+        // il mouse è libero se nessun'altra zona lo tiene e nessun dito libero lo sta usando
+        if mouseOwner == nil, freeFingersLastFrame == 0, let p = toScreen?(f) {
+            mouseOwner = id
+            cap.viaMouse = true
+            Synth.button(.leftMouseDown, at: p)
+            return
+        }
+        if z.kind == .button, let k = z.keys?.first, let code = VDJKeys.code(k) {
+            Synth.keyEvent(code.key, down: true, flags: code.flags)
+        } else if z.keys == nil {
+            Log.write("Zona \(z.name): mouse occupato e nessun tasto assegnato")
+        }
+    }
+
+    private func skinMove(_ cap: inout Capture, to f: CGPoint) {
+        let z = zones[cap.zone]
+        if cap.viaMouse {
+            if z.kind != .button, let p = toScreen?(f) { Synth.button(.leftMouseDragged, at: p) }
+            return
+        }
+        guard z.kind != .button, let k = z.keys, k.count == 2 else { return }
+        // percentuale di movimento: tutta la lunghezza del fader = 100%; manopole: mezzo schermo = 100%
+        let d: Double
+        switch z.kind {
+        case .faderV: d = -Double(f.y - cap.last.y) / max(z.h, 0.01) * 100
+        case .faderH: d = Double(f.x - cap.last.x) / max(z.w, 0.01) * 100
+        default: d = -Double(f.y - cap.last.y) * 200
+        }
+        cap.stepAcc += d
+        let step = VDJKeys.stepPercent
+        while cap.stepAcc >= step, let c = VDJKeys.code(k[0]) { Synth.key(c.key, flags: c.flags); cap.stepAcc -= step }
+        while cap.stepAcc <= -step, let c = VDJKeys.code(k[1]) { Synth.key(c.key, flags: c.flags); cap.stepAcc += step }
+    }
+
+    private func skinRelease(_ cap: Capture, id: Int) {
+        pressed.remove(cap.zone)
+        guard zones.indices.contains(cap.zone) else { return }
+        let z = zones[cap.zone]
+        if cap.viaMouse {
+            if let p = toScreen?(cap.last) { Synth.button(.leftMouseUp, at: p) }
+            if mouseOwner == id { mouseOwner = nil }
+        } else if z.kind == .button, let k = z.keys?.first, let code = VDJKeys.code(k) {
+            Synth.keyEvent(code.key, down: false, flags: code.flags)
+        }
+    }
+
+    /// Sostituisce (o crea) una disposizione con le zone lette dalla skin e la rende attiva.
+    func setSkinProfile(_ name: String, _ list: [DJZone]) {
+        releaseAll()
+        profiles[current] = zones
+        profiles[name] = list
+        current = name
+        zones = list
+        save()
     }
 
     private func value(_ z: DJZone, _ f: CGPoint) -> UInt8 {
