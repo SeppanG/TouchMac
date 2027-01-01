@@ -57,9 +57,20 @@ enum VDJSkin {
         return [support, docs].compactMap { $0 }.first { fm.fileExists(atPath: $0.appendingPathComponent("settings.xml").path) }
     }
 
+    /// Legge settings.xml anche se contiene caratteri non UTF-8 o è in UTF-16.
+    static func readText(_ url: URL) -> String {
+        guard let d = try? Data(contentsOf: url) else { return "" }
+        if d.starts(with: [0xFF, 0xFE]) || d.starts(with: [0xFE, 0xFF]) { return String(data: d, encoding: .utf16) ?? "" }
+        return String(decoding: d, as: UTF8.self)
+    }
+
     static func setting(_ key: String, in xml: String) -> String? {
-        guard let r = xml.range(of: "<\(key)>"), let e = xml.range(of: "</\(key)>", range: r.upperBound..<xml.endIndex) else { return nil }
-        return String(xml[r.upperBound..<e.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        // <skin>Default:Pro</skin> (anche con attributi o spazi)
+        guard let r = xml.range(of: "<\(key)(\\s[^>]*)?>\\s*([^<]+?)\\s*</\(key)>", options: [.regularExpression, .caseInsensitive]) else { return nil }
+        let m = String(xml[r])
+        guard let a = m.firstIndex(of: ">"), let b = m.range(of: "</", options: .backwards) else { return nil }
+        let v = m[m.index(after: a)..<b.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+        return v.isEmpty ? nil : v
     }
 
     /// Lo zip e il file XML della skin in uso. "Default:Pro" = skin.zip dentro l'app, file Pro.xml.
@@ -83,8 +94,11 @@ enum VDJSkin {
     static func buildZones() throws -> (name: String, zones: [DJZone], withKeys: Int) {
         guard let vdj = vdjFolder else { throw msg("Cartella di VirtualDJ non trovata. Apri VirtualDJ almeno una volta.") }
         let settingsURL = vdj.appendingPathComponent("settings.xml")
-        let xml = (try? String(contentsOf: settingsURL, encoding: .utf8)) ?? ""
-        guard let skin = currentSkin(settings: xml, vdj: vdj) else { throw msg("Non trovo la skin in uso nelle impostazioni di VirtualDJ.") }
+        let xml = readText(settingsURL)
+        guard let skin = currentSkin(settings: xml, vdj: vdj) else {
+            Log.write("Skin: settings.xml \(xml.count) caratteri, valore skin = \(setting("skin", in: xml) ?? "nessuno")")
+            throw msg("Non trovo la skin in uso nelle impostazioni di VirtualDJ (\(setting("skin", in: xml) ?? "valore mancante")).")
+        }
         guard let script = Bundle.main.url(forResource: "vdj_skin_zones", withExtension: "py") else { throw msg("Script mancante nell'app.") }
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("touchmac-skin-zones.json")
         try? FileManager.default.removeItem(at: out)
@@ -163,12 +177,12 @@ enum VDJSkin {
             return "Esiste già una mappa tastiera \"TouchMac\" non creata da TouchMac: non l'ho toccata."
         }
         // mappa dell'utente in uso (se c'è), da copiare
-        let settings = (try? String(contentsOf: vdj.appendingPathComponent("settings.xml"), encoding: .utf8)) ?? ""
+        let settings = readText(vdj.appendingPathComponent("settings.xml"))
         var userMaps: [String] = []
         var baseName = "nessuna (solo i tasti di TouchMac)"
         if let r = settings.range(of: #"<controller name="KEYBOARD" mapper="([^"]*)""#, options: .regularExpression) {
             let m = String(settings[r]).components(separatedBy: "mapper=\"")[1].dropLast()
-            if m != "KEYBOARD - TouchMac", let text = try? String(contentsOf: dir.appendingPathComponent("\(m).xml"), encoding: .utf8) {
+            if m != "KEYBOARD - TouchMac", case let text = readText(dir.appendingPathComponent("\(m).xml")), !text.isEmpty {
                 baseName = String(m)
                 userMaps = text.components(separatedBy: "\n").filter { $0.contains("<map ") }
                     .map { $0.trimmingCharacters(in: .whitespaces) }
