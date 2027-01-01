@@ -185,9 +185,11 @@ enum VDJSkin {
         var baseName = "nessuna (solo i tasti di TouchMac)"
         if let r = settings.range(of: #"<controller name="KEYBOARD" mapper="([^"]*)""#, options: .regularExpression) {
             let m = String(settings[r]).components(separatedBy: "mapper=\"")[1].dropLast()
-            if m != "KEYBOARD - TouchMac", case let text = readText(dir.appendingPathComponent("\(m).xml")), !text.isEmpty {
-                baseName = String(m)
-                userMaps = text.components(separatedBy: "\n").filter { $0.contains("<map ") }
+            let text = readText(dir.appendingPathComponent("\(m).xml"))
+            if !text.isEmpty {
+                // se è già attiva la mappa TouchMac, si tengono i tasti dell'utente che contiene (non quelli di TouchMac)
+                baseName = m == "KEYBOARD - TouchMac" ? "i tuoi tasti già copiati" : String(m)
+                userMaps = text.components(separatedBy: "\n").filter { $0.contains("<map ") && !$0.contains("name=\"TouchMac") }
                     .map { $0.trimmingCharacters(in: .whitespaces) }
             }
         }
