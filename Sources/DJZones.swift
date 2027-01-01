@@ -30,6 +30,8 @@ struct DJZone: Codable {
     var keys: [String]? = nil                         // tasti VirtualDJ: [tieni] per i pulsanti, [su, giù] per fader/manopole
 
     var isSkinZone: Bool { action != nil }
+    /// Il piatto (jog) nella skin di VirtualDJ: si gira attorno al centro.
+    var isJog: Bool { action?.hasSuffix("get_rotation") ?? false }
 
     func contains(_ p: CGPoint) -> Bool {
         Double(p.x) >= x && Double(p.x) <= x + w && Double(p.y) >= y && Double(p.y) <= y + h
@@ -305,6 +307,16 @@ final class DJRouter {
         }
         guard z.kind != .button, let k = z.keys, k.count == 2 else { return }
         // percentuale di movimento: tutta la lunghezza del fader = 100%; manopole: mezzo schermo = 100%
+        if z.isJog, let c0 = toScreen?(CGPoint(x: z.x + z.w / 2, y: z.y + z.h / 2)),
+           let p0 = toScreen?(cap.last), let p1 = toScreen?(f) {
+            // angolo percorso attorno al centro del piatto, in giri (senso orario = avanti)
+            var da = atan2(Double(p1.y - c0.y), Double(p1.x - c0.x)) - atan2(Double(p0.y - c0.y), Double(p0.x - c0.x))
+            if da > .pi { da -= 2 * .pi } else if da < -.pi { da += 2 * .pi }
+            cap.stepAcc += da / (2 * .pi) / VDJKeys.jogStep
+            while cap.stepAcc >= 1, let c = VDJKeys.code(k[0]) { Synth.key(c.key, flags: c.flags); cap.stepAcc -= 1 }
+            while cap.stepAcc <= -1, let c = VDJKeys.code(k[1]) { Synth.key(c.key, flags: c.flags); cap.stepAcc += 1 }
+            return
+        }
         let d: Double
         switch z.kind {
         case .faderV: d = -Double(f.y - cap.last.y) / max(z.h, 0.01) * 100

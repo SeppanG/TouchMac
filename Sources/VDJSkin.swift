@@ -12,6 +12,8 @@ import Cocoa
 enum VDJKeys {
     /// Ogni tasto-passo sposta fader e manopole di questa percentuale.
     static let stepPercent = 2.0
+    /// Ogni tasto-passo gira il piatto di questa frazione di giro.
+    static let jogStep = 0.01
 
     /// Tasti che nessuna tastiera del Mac ha e che la mappa dell'utente non usa.
     static let base: [(name: String, code: CGKeyCode)] = [
@@ -142,16 +144,17 @@ enum VDJSkin {
         let buttonOrder = ["play_button", "play_pause", "cue_button", "cue_stop", "sync",
                            "pad 1", "pad 2", "pad 3", "pad 4", "pad 5", "pad 6", "pad 7", "pad 8", "pfl"]
         let sliderOrder = ["level", "volume", "pitch", "pitch_slider", "filter", "eq_low", "eq_mid", "eq_high", "gain",
-                           "crossfader", "master_volume", "headphone_volume"]
+                           "crossfader", "get_rotation", "master_volume", "headphone_volume"]
         func pick(_ order: [String], buttons: Bool) -> [Int] {
             var out: [Int] = []
             var taken = Set<String>()
             for a in order {
                 for d in ["1", "2", ""] {
-                    if let i = zones.indices.first(where: { i in
+                    // se ci sono più zone con la stessa azione (es. il piatto e il suo centro) vale la più grande
+                    if let i = zones.indices.filter({ i in
                         zones[i].isSkinZone && (zones[i].kind == .button) == buttons &&
                         core(zones[i].action!) == a && deckOf(zones[i].action!) == d
-                    }), !taken.contains("\(d)|\(a)") {
+                    }).max(by: { zones[$0].w * zones[$0].h < zones[$1].w * zones[$1].h }), !taken.contains("\(d)|\(a)") {
                         taken.insert("\(d)|\(a)"); out.append(i)
                     }
                 }
@@ -192,7 +195,13 @@ enum VDJSkin {
         for z in zones where z.isSkinZone {
             guard let keys = z.keys, let a = z.action else { continue }
             if z.kind == .button { ours.append((keys[0], a, "TouchMac")) }
-            else if keys.count == 2 {
+            else if keys.count == 2, z.isJog {
+                // piatto: ogni passo è una frazione di giro (jogwheel +1.0 = un giro intero)
+                let j = VDJKeys.jogStep
+                let deck = a.components(separatedBy: " get_rotation").first ?? a
+                ours.append((keys[0], "\(deck) jogwheel +\(j)", "TouchMac jog +"))
+                ours.append((keys[1], "\(deck) jogwheel -\(j)", "TouchMac jog -"))
+            } else if keys.count == 2 {
                 let pct = Int(VDJKeys.stepPercent)
                 ours.append((keys[0], "\(a) +\(pct)%", "TouchMac +"))
                 ours.append((keys[1], "\(a) -\(pct)%", "TouchMac -"))
